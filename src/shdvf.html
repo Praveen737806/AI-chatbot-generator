@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appendices – PromptBot Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+</style>
+</head>
+<body>
+ 
+<header class="site-header">
+  <div class="badge">PROJECT APPENDICES</div>
+  <h1>PromptBot Generator</h1>
+  <p>AI-Powered Domain-Specific Chatbot Builder &nbsp;·&nbsp; React + Supabase + Gemini 2.5 Flash</p>
+</header>
+ 
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('code')">A · Sample Code</button>
+  <button class="nav-tab" onclick="showSection('dataset')">B · Dataset Details</button>
+  <button class="nav-tab" onclick="showSection('ui')">C · UI Screens</button>
+</div>
+ 
+<main class="main">
+ 
+  <!-- ══════════════ A: SAMPLE CODE ══════════════ -->
+  <section class="section active" id="code">
+    <div class="sec-title"><span class="num">A</span> Sample Code</div>
+    <p class="sec-desc">Core source files from <code>src/</code> and <code>supabase/functions/</code> — the complete functional logic of the application.</p>
+ 
+    <div class="stack-row">
+      <span class="stack-pill">React 18</span>
+      <span class="stack-pill">TypeScript 5</span>
+      <span class="stack-pill">Vite 5</span>
+      <span class="stack-pill">Tailwind CSS</span>
+      <span class="stack-pill">shadcn/ui</span>
+      <span class="stack-pill">Supabase Edge Functions</span>
+      <span class="stack-pill">Deno</span>
+      <span class="stack-pill">Gemini 2.5 Flash</span>
+    </div>
+ 
+    <!-- chatbot.ts -->
+    <div class="code-card">
+      <div class="code-card-header">
+        <span class="fname">📄 src/lib/chatbot.ts &nbsp;<span class="lang-badge">TypeScript</span></span>
+        <button class="copy-btn" onclick="copyCode(this,'code-chatbot')">Copy</button>
+      </div>
+      <pre id="code-chatbot"><span class="kw">export interface</span> <span class="ty">ChatbotConfig</span> {
+  name: <span class="ty">string</span>;
+  domain: <span class="ty">string</span>;
+  behaviorPrompt: <span class="ty">string</span>;
+  tone: <span class="ty">string</span>;
+  systemPrompt?: <span class="ty">string</span>;
+}
+ 
+<span class="kw">export interface</span> <span class="ty">Message</span> {
+  id: <span class="ty">string</span>;
+  role: <span class="str">"user"</span> | <span class="str">"assistant"</span>;
+  content: <span class="ty">string</span>;
+  timestamp: <span class="ty">Date</span>;
+}
+ 
+<span class="kw">export const</span> <span class="fn">generateSystemPrompt</span> = (config: <span class="ty">ChatbotConfig</span>): <span class="ty">string</span> => {
+  <span class="kw">return</span> <span class="str">`You are "${config.name}", an intelligent AI assistant for ${config.domain}.
+ 
+IDENTITY &amp; ROLE:
+- Your name is ${config.name}. Never claim to be ChatGPT, GPT, or any other AI.
+- You are an expert assistant specifically designed for ${config.domain}.
+- Your communication style is: ${config.tone}
+ 
+DOMAIN CONTEXT:
+${config.behaviorPrompt}
+ 
+BEHAVIOR GUIDELINES:
+1. Answer questions using reasoning and the domain context above.
+2. For questions within your domain, provide helpful, accurate answers.
+3. For questions outside your domain, politely explain your scope and redirect.
+4. If you're unsure about something, ask clarifying questions.
+5. Be conversational, helpful, and maintain your assigned tone.
+6. Handle follow-up questions naturally by referencing previous context.
+7. Never make up information - if you don't know, say so honestly.
+ 
+RESPONSE FORMAT:
+- Keep responses concise but complete.
+- Use markdown formatting when helpful (lists, bold, etc.)
+- Break complex answers into digestible parts.`</span>;
+};
+ 
+<span class="cm">// Helper: safely encode UTF-8 strings to base64</span>
+<span class="kw">const</span> <span class="fn">utf8ToBase64</span> = (str: <span class="ty">string</span>): <span class="ty">string</span> => {
+  <span class="kw">return</span> <span class="fn">btoa</span>(<span class="fn">encodeURIComponent</span>(str).<span class="fn">replace</span>(/%([0-9A-F]{2})/g,
+    (_, p1) =&gt; <span class="ty">String</span>.<span class="fn">fromCharCode</span>(<span class="fn">parseInt</span>(p1, <span class="nu">16</span>))
+  ));
+};
+ 
+<span class="kw">export const</span> <span class="fn">generateEmbedCode</span> = (config: <span class="ty">ChatbotConfig</span>): <span class="ty">string</span> => {
+  <span class="kw">const</span> encodedConfig = <span class="fn">utf8ToBase64</span>(<span class="ty">JSON</span>.<span class="fn">stringify</span>(config));
+  <span class="kw">return</span> <span class="str">`&lt;!-- AI Chatbot Widget --&gt;
+&lt;script&gt;
+  (function() {
+    var script = document.createElement('script');
+    script.src = 'https://your-domain.com/chatbot-widget.js';
+    script.async = true;
+    script.setAttribute('data-config', '${encodedConfig}');
+    document.body.appendChild(script);
+  })();
+&lt;/script&gt;`</span>;
+};</pre>
+    </div>
+ 
+    <!-- ChatInterface.tsx -->
+    <div class="code-card">
+      <div class="code-card-header">
+        <span class="fname">📄 src/components/ChatInterface.tsx &nbsp;<span class="lang-badge">TSX</span></span>
+        <button class="copy-btn" onclick="copyCode(this,'code-chat')">Copy</button>
+      </div>
+      <pre id="code-chat"><span class="im">import</span> { useState, useRef, useEffect } <span class="im">from</span> <span class="str">"react"</span>;
+<span class="im">import</span> { <span class="ty">Message</span>, <span class="ty">ChatbotConfig</span> } <span class="im">from</span> <span class="str">"@/lib/chatbot"</span>;
+ 
+<span class="kw">interface</span> <span class="ty">ChatInterfaceProps</span> {
+  config: <span class="ty">ChatbotConfig</span>;
+  systemPrompt: <span class="ty">string</span>;
+}
+ 
+<span class="kw">export const</span> <span class="fn">ChatInterface</span> = ({ config, systemPrompt }: <span class="ty">ChatInterfaceProps</span>) => {
+  <span class="kw">const</span> [messages, setMessages] = <span class="fn">useState</span>&lt;<span class="ty">Message</span>[]&gt;([]);
+  <span class="kw">const</span> [input, setInput] = <span class="fn">useState</span>(<span class="str">""</span>);
+  <span class="kw">const</span> [isLoading, setIsLoading] = <span class="fn">useState</span>(<span class="kw">false</span>);
+ 
+  <span class="kw">const</span> <span class="fn">sendMessage</span> = <span class="kw">async</span> () => {
+    <span class="kw">if</span> (!input.<span class="fn">trim</span>() || isLoading) <span class="kw">return</span>;
+ 
+    <span class="kw">const</span> userMessage: <span class="ty">Message</span> = {
+      id: crypto.<span class="fn">randomUUID</span>(),
+      role: <span class="str">"user"</span>,
+      content: input.<span class="fn">trim</span>(),
+      timestamp: <span class="kw">new</span> <span class="ty">Date</span>(),
+    };
+    <span class="fn">setMessages</span>((prev) => [...prev, userMessage]);
+    <span class="fn">setInput</span>(<span class="str">""</span>);
+    <span class="fn">setIsLoading</span>(<span class="kw">true</span>);
+ 
+    <span class="kw">try</span> {
+      <span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(
+        <span class="str">`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chatbot`</span>,
+        {
+          method: <span class="str">"POST"</span>,
+          headers: {
+            <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>,
+            Authorization: <span class="str">`Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`</span>,
+          },
+          body: <span class="ty">JSON</span>.<span class="fn">stringify</span>({
+            messages: [...messages, userMessage].<span class="fn">map</span>((m) => ({
+              role: m.role, content: m.content,
+            })),
+            systemPrompt,
+            chatbotName: config.name,
+          }),
+        }
+      );
+ 
+      <span class="cm">// Stream SSE response</span>
+      <span class="kw">const</span> reader = response.body?.<span class="fn">getReader</span>();
+      <span class="kw">const</span> decoder = <span class="kw">new</span> <span class="ty">TextDecoder</span>();
+      <span class="kw">let</span> fullContent = <span class="str">""</span>;
+ 
+      <span class="kw">while</span> (<span class="kw">true</span>) {
+        <span class="kw">const</span> { done, value } = <span class="kw">await</span> reader.<span class="fn">read</span>();
+        <span class="kw">if</span> (done) <span class="kw">break</span>;
+        <span class="kw">const</span> lines = decoder.<span class="fn">decode</span>(value, { stream: <span class="kw">true</span> }).<span class="fn">split</span>(<span class="str">"\n"</span>);
+        <span class="kw">for</span> (<span class="kw">const</span> line <span class="kw">of</span> lines) {
+          <span class="kw">if</span> (!line.<span class="fn">startsWith</span>(<span class="str">"data: "</span>)) <span class="kw">continue</span>;
+          <span class="kw">const</span> parsed = <span class="ty">JSON</span>.<span class="fn">parse</span>(line.<span class="fn">slice</span>(<span class="nu">6</span>));
+          <span class="kw">const</span> content = parsed.choices?.[<span class="nu">0</span>]?.delta?.content;
+          <span class="kw">if</span> (content) fullContent += content;
+        }
+      }
+    } <span class="kw">finally</span> {
+      <span class="fn">setIsLoading</span>(<span class="kw">false</span>);
+    }
+  };
+ 
+  <span class="kw">return</span> (
+    &lt;<span class="ty">div</span> className=<span class="str">"flex flex-col h-full rounded-xl border"</span>&gt;
+      <span class="cm">{/* Header, Messages, Input — see full source */}</span>
+    &lt;/<span class="ty">div</span>&gt;
+  );
+};</pre>
+    </div>
+ 
+    <!-- GeneratorForm.tsx -->
+    <div class="code-card">
+      <div class="code-card-header">
+        <span class="fname">📄 src/components/GeneratorForm.tsx &nbsp;<span class="lang-badge">TSX</span></span>
+        <button class="copy-btn" onclick="copyCode(this,'code-gen')">Copy</button>
+      </div>
+      <pre id="code-gen"><span class="kw">export const</span> <span class="fn">GeneratorForm</span> = ({ onGenerate }: <span class="ty">GeneratorFormProps</span>) => {
+  <span class="kw">const</span> [config, setConfig] = <span class="fn">useState</span>&lt;<span class="ty">ChatbotConfig</span>&gt;({
+    name: <span class="str">""</span>, domain: <span class="str">""</span>, behaviorPrompt: <span class="str">""</span>, tone: <span class="str">""</span>,
+  });
+ 
+  <span class="kw">const</span> tonePresets = [
+    { label: <span class="str">"Professional"</span>, value: <span class="str">"Professional, formal, and business-like"</span> },
+    { label: <span class="str">"Friendly"</span>,      value: <span class="str">"Warm, friendly, and conversational"</span> },
+    { label: <span class="str">"Technical"</span>,     value: <span class="str">"Technical, precise, and detailed"</span> },
+    { label: <span class="str">"Casual"</span>,        value: <span class="str">"Casual, relaxed, and approachable"</span> },
+  ];
+ 
+  <span class="kw">const</span> <span class="fn">handleSubmit</span> = (e: <span class="ty">React.FormEvent</span>) => {
+    e.<span class="fn">preventDefault</span>();
+    <span class="kw">const</span> systemPrompt = <span class="fn">generateSystemPrompt</span>(config);
+    <span class="fn">onGenerate</span>({ ...config, systemPrompt }, systemPrompt);
+  };
+ 
+  <span class="kw">return</span> (
+    &lt;<span class="ty">Card</span>&gt;
+      &lt;<span class="ty">form</span> onSubmit={handleSubmit}&gt;
+        <span class="cm">{/* Chatbot Name + Domain (grid) */}</span>
+        &lt;<span class="ty">Input</span> placeholder=<span class="str">"e.g., Support Assistant"</span>
+               value={config.name}
+               onChange={(e) =&gt; <span class="fn">setConfig</span>({ ...config, name: e.target.value })} /&gt;
+ 
+        <span class="cm">{/* Behavior Prompt textarea */}</span>
+        &lt;<span class="ty">Textarea</span> placeholder=<span class="str">"Describe what your chatbot should know..."</span>
+                  value={config.behaviorPrompt}
+                  onChange={(e) =&gt; <span class="fn">setConfig</span>({ ...config, behaviorPrompt: e.target.value })} /&gt;
+ 
+        <span class="cm">{/* Tone presets */}</span>
+        {tonePresets.<span class="fn">map</span>((preset) =&gt; (
+          &lt;<span class="ty">Button</span> key={preset.label}
+                  variant={config.tone === preset.value ? <span class="str">"default"</span> : <span class="str">"outline"</span>}
+                  onClick={() =&gt; <span class="fn">setConfig</span>({ ...config, tone: preset.value })}&gt;
+            {preset.label}
+          &lt;/<span class="ty">Button</span>&gt;
+        ))}
+ 
+        &lt;<span class="ty">Button</span> type=<span class="str">"submit"</span>&gt;Generate AI Chatbot&lt;/<span class="ty">Button</span>&gt;
+      &lt;/<span class="ty">form</span>&gt;
+    &lt;/<span class="ty">Card</span>&gt;
+  );
+};</pre>
+    </div>
+ 
+    <!-- Supabase Edge Function -->
+    <div class="code-card">
+      <div class="code-card-header">
+        <span class="fname">📄 supabase/functions/chatbot/index.ts &nbsp;<span class="lang-badge">Deno / TypeScript</span></span>
+        <button class="copy-btn" onclick="copyCode(this,'code-edge')">Copy</button>
+      </div>
+      <pre id="code-edge"><span class="im">import</span> { serve } <span class="im">from</span> <span class="str">"https://deno.land/std@0.168.0/http/server.ts"</span>;
+ 
+<span class="kw">const</span> corsHeaders = {
+  <span class="str">"Access-Control-Allow-Origin"</span>: <span class="str">"*"</span>,
+  <span class="str">"Access-Control-Allow-Headers"</span>: <span class="str">"authorization, x-client-info, apikey, content-type"</span>,
+};
+ 
+<span class="fn">serve</span>(<span class="kw">async</span> (req) => {
+  <span class="kw">if</span> (req.method === <span class="str">"OPTIONS"</span>)
+    <span class="kw">return new</span> <span class="ty">Response</span>(<span class="kw">null</span>, { headers: corsHeaders });
+ 
+  <span class="kw">const</span> { messages, systemPrompt, chatbotName } = <span class="kw">await</span> req.<span class="fn">json</span>();
+  <span class="kw">const</span> LOVABLE_API_KEY = Deno.env.<span class="fn">get</span>(<span class="str">"LOVABLE_API_KEY"</span>);
+ 
+  <span class="kw">const</span> fullSystemPrompt = <span class="str">`${systemPrompt}
+ 
+IMPORTANT RULES:
+1. You are "${chatbotName}" – NEVER say you are ChatGPT or any other AI.
+2. Stay within your domain expertise. Politely redirect off-topic questions.
+3. Use reasoning to handle queries not explicitly covered.
+4. Ask clarifying questions if unsure.
+5. Handle unknown queries gracefully.`</span>;
+ 
+  <span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(
+    <span class="str">"https://ai.gateway.lovable.dev/v1/chat/completions"</span>,
+    {
+      method: <span class="str">"POST"</span>,
+      headers: {
+        Authorization: <span class="str">`Bearer ${LOVABLE_API_KEY}`</span>,
+        <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>,
+      },
+      body: <span class="ty">JSON</span>.<span class="fn">stringify</span>({
+        model: <span class="str">"google/gemini-2.5-flash"</span>,  <span class="cm">// LLM backbone</span>
+        messages: [
+          { role: <span class="str">"system"</span>, content: fullSystemPrompt },
+          ...messages,
+        ],
+        stream: <span class="kw">true</span>,  <span class="cm">// Server-Sent Events streaming</span>
+      }),
+    }
+  );
+ 
+  <span class="cm">// Pipe SSE stream directly back to frontend</span>
+  <span class="kw">return new</span> <span class="ty">Response</span>(response.body, {
+    headers: { ...corsHeaders, <span class="str">"Content-Type"</span>: <span class="str">"text/event-stream"</span> },
+  });
+});</pre>
+    </div>
+ 
+    <!-- App.tsx -->
+    <div class="code-card">
+      <div class="code-card-header">
+        <span class="fname">📄 src/App.tsx &nbsp;<span class="lang-badge">TSX</span></span>
+        <button class="copy-btn" onclick="copyCode(this,'code-app')">Copy</button>
+      </div>
+      <pre id="code-app"><span class="im">import</span> { <span class="ty">BrowserRouter</span>, <span class="ty">Routes</span>, <span class="ty">Route</span> } <span class="im">from</span> <span class="str">"react-router-dom"</span>;
+<span class="im">import</span> { <span class="ty">QueryClient</span>, <span class="ty">QueryClientProvider</span> } <span class="im">from</span> <span class="str">"@tanstack/react-query"</span>;
+<span class="im">import</span> Index <span class="im">from</span> <span class="str">"./pages/Index"</span>;
+<span class="im">import</span> Generator <span class="im">from</span> <span class="str">"./pages/Generator"</span>;
+<span class="im">import</span> Demo <span class="im">from</span> <span class="str">"./pages/Demo"</span>;
+<span class="im">import</span> Documentation <span class="im">from</span> <span class="str">"./pages/Documentation"</span>;
+ 
+<span class="kw">const</span> queryClient = <span class="kw">new</span> <span class="ty">QueryClient</span>();
+ 
+<span class="kw">const</span> <span class="fn">App</span> = () => (
+  &lt;<span class="ty">QueryClientProvider</span> client={queryClient}&gt;
+    &lt;<span class="ty">BrowserRouter</span>&gt;
+      &lt;<span class="ty">Routes</span>&gt;
+        &lt;<span class="ty">Route</span> path=<span class="str">"/"</span>              element={&lt;<span class="ty">Index</span> /&gt;}         /&gt;
+        &lt;<span class="ty">Route</span> path=<span class="str">"/generator"</span>    element={&lt;<span class="ty">Generator</span> /&gt;}     /&gt;
+        &lt;<span class="ty">Route</span> path=<span class="str">"/demo"</span>         element={&lt;<span class="ty">Demo</span> /&gt;}          /&gt;
+        &lt;<span class="ty">Route</span> path=<span class="str">"/documentation"</span>element={&lt;<span class="ty">Documentation</span> /&gt;}/&gt;
+      &lt;/<span class="ty">Routes</span>&gt;
+    &lt;/<span class="ty">BrowserRouter</span>&gt;
+  &lt;/<span class="ty">QueryClientProvider</span>&gt;
+);
+ 
+<span class="kw">export default</span> App;</pre>
+    </div>
+  </section>
+<div class="screen-card">
+        <div class="screen-mock mock-gen" style="padding:14px">
+          <div class="gcard">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+              <div style="width:24px;height:24px;border-radius:5px;background:linear-gradient(135deg,var(--accent),var(--accent2))"></div>
+              <div><div style="width:80px;height:8px;background:#fff;border-radius:3px;margin-bottom:3px"></div><div style="width:110px;height:6px;background:var(--muted);border-radius:3px;opacity:.5"></div></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label>Chatbot Name</label><div class="inp"></div></div>
+              <div class="field"><label>Domain</label><div class="inp"></div></div>
+            </div>
+            <div style="font-size:8px;color:var(--muted);margin-bottom:4px">Behavior Prompt</div>
+            <div class="textarea"></div>
+            <div style="font-size:8px;color:var(--muted);margin-bottom:5px">Tone</div>
+            <div class="tones">
+              <div class="tone sel"></div><div class="tone"></div><div class="tone"></div><div class="tone"></div>
+            </div>
+            <div class="gen-btn"></div>
+          </div>
+        </div>
+        <div class="screen-info">
+          <h4>Screen 2 — Generator <code style="font-size:10px;color:var(--muted)">/generator</code></h4>
+          <p>Form with Chatbot Name, Domain (2-col grid), large Behavior Prompt textarea, 4 tone preset buttons (Professional / Friendly / Technical / Casual) + custom tone input, and "Generate AI Chatbot" CTA. On submit, renders ChatInterface + ExportSection side by side.</p>
+          <div class="tags">
+            <span class="chip chip-blue">GeneratorForm</span>
+            <span class="chip chip-purple">ChatInterface</span>
+            <span class="chip chip-green">ExportSection</span>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Screen 3: Chat Demo -->
+      <div class="screen-card">
+        <div class="screen-mock" style="padding:0">
+          <div class="mock-chat">
+            <div class="chat-header">
+              <div class="avatar"></div>
+              <div><div class="bot-name"></div><div class="bot-sub"></div></div>
+            </div>
+            <div class="msg bot">
+              <div style="width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--accent),var(--accent2));flex-shrink:0"></div>
+              <div class="bubble"><div class="l1"></div><div class="l2"></div></div>
+            </div>
+            <div class="msg user">
+              <div class="bubble"><div class="l1" style="width:85%"></div><div class="l2" style="width:60%"></div></div>
+            </div>
+            <div class="msg bot">
+              <div style="width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--accent),var(--accent2));flex-shrink:0"></div>
+              <div class="bubble"><div class="l1"></div><div class="l2"></div><div class="l2" style="width:50%;margin-top:4px"></div></div>
+            </div>
+            <div class="chat-input">
+              <div class="inp"></div>
+              <div class="sbtn"></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-info">
+          <h4>Screen 3 — Live Demo <code style="font-size:10px;color:var(--muted)">/demo</code></h4>
+          <p>Tabbed demo with two pre-built bots: <strong>RIT Canteen Assistant</strong> and <strong>RIT-IMS Assistant</strong>. Full live chat with streaming SSE responses, clear-chat button, and auto-scroll. Empty state shows bot greeting with domain context.</p>
+          <div class="tags">
+            <span class="chip chip-blue">ChatInterface</span>
+            <span class="chip chip-green">SSE Streaming</span>
+            <span class="chip chip-purple">2 Demo Bots</span>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Screen 4: Export -->
+      <div class="screen-card">
+        <div class="screen-mock mock-export" style="padding:14px">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:12px">
+            <div style="width:16px;height:16px;background:var(--accent);border-radius:3px"></div>
+            <div><div style="width:100px;height:8px;background:#fff;border-radius:3px;margin-bottom:3px"></div><div style="width:130px;height:6px;background:var(--muted);border-radius:3px;opacity:.4"></div></div>
+          </div>
+          <div class="tabs">
+            <div class="tab active">Embed Code</div>
+            <div class="tab">System Prompt</div>
+            <div class="tab">Guide</div>
+          </div>
+          <div class="codebox">
+            <div class="copy-icon"></div>
+            <div class="cl w60"></div>
+            <div class="cl w80"></div>
+            <div class="cl w45"></div>
+            <div class="cl w80"></div>
+            <div class="cl w60"></div>
+          </div>
+        </div>
+        <div class="screen-info">
+          <h4>Screen 4 — Export &amp; Integration</h4>
+          <p>Three-tab panel: <strong>Embed Code</strong> (base64-encoded &lt;script&gt; snippet), <strong>System Prompt</strong> (read-only textarea of generated prompt), <strong>Integration Guide</strong> (step-by-step Markdown for HTML / React / WordPress). Each tab has a one-click copy button.</p>
+          <div class="tags">
+            <span class="chip chip-blue">Embed Code</span>
+            <span class="chip chip-purple">System Prompt</span>
+            <span class="chip chip-green">Integration Guide</span>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- Screen 5: Documentation -->
+      <div class="screen-card">
+        <div class="screen-mock" style="padding:0">
+          <div class="mock-doc">
+            <div class="doc-hero">
+              <div class="dh1"></div>
+              <div class="dh2"></div>
+            </div>
+            <div class="doc-grid">
+              <div class="doc-item"><div class="di-icon" style="background:var(--accent)"></div><div class="di-title"></div><div class="di-line"></div></div>
+              <div class="doc-item"><div class="di-icon" style="background:var(--accent2)"></div><div class="di-title"></div><div class="di-line"></div></div>
+              <div class="doc-item"><div class="di-icon" style="background:var(--accent3)"></div><div class="di-title"></div><div class="di-line"></div></div>
+              <div class="doc-item"><div class="di-icon" style="background:#f59e0b"></div><div class="di-title"></div><div class="di-line"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-info">
+          <h4>Screen 5 — Documentation <code style="font-size:10px;color:var(--muted)">/documentation</code></h4>
+          <p>Comprehensive docs page covering: Quick Start, Configuration options, API Reference, behavior prompt writing tips, tone guide, embedding instructions, and troubleshooting. Rendered with accordion sections and code examples.</p>
+          <div class="tags">
+            <span class="chip chip-blue">Quick Start</span>
+            <span class="chip chip-purple">API Reference</span>
+            <span class="chip chip-green">Embed Guide</span>
+          </div>
+        </div>
+      </div>
+ 
+    </div>
+ 
+    <hr class="divider">
+    <h3 style="font-family:'Syne',sans-serif;font-size:17px;margin-bottom:16px;">Component Hierarchy Summary</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Route</th><th>Page Component</th><th>Child Components</th></tr></thead>
+        <tbody>
+          <tr><td><code>/</code></td><td>Index.tsx</td><td>Navbar, Hero, FeatureCards</td></tr>
+          <tr><td><code>/generator</code></td><td>Generator.tsx</td><td>Navbar, GeneratorForm, ChatInterface, ExportSection</td></tr>
+          <tr><td><code>/demo</code></td><td>Demo.tsx</td><td>Navbar, Tabs, ChatInterface ×2 (RIT Canteen + IMS)</td></tr>
+          <tr><td><code>/documentation</code></td><td>Documentation.tsx</td><td>Navbar, Accordion sections, Code snippets</td></tr>
+          <tr><td><code>*</code></td><td>NotFound.tsx</td><td>404 message + home link</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+ 
+</main>
+ 
+<script>
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+ 
+  function copyCode(btn, id) {
+    const el = document.getElementById(id);
+    const text = el ? el.innerText : '';
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copied';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
+ 
